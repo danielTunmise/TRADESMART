@@ -69,6 +69,10 @@ class CustomResetView(PasswordResetView):
     # Where to go after sending the email (matches the name in urls.py)
     success_url = '/password-reset/done/'
 
+def health_check(request):
+    """Lightweight endpoint for UptimeRobot to keep the Render instance awake."""
+    return JsonResponse({"status": "awake", "message": "Trade Smart API is running 24/7"})
+
 def extract_clean_symbol(obj):
     """
     Recursively digs through nested dictionaries to find a clean symbol string.

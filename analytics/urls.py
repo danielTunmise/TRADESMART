@@ -13,6 +13,8 @@ urlpatterns = [
 
     path('', views.login_view, name='home'),
     
+    path('health/', views.health_check, name='health_check'),
+    
     # --- Main App Views ---
     path('dashboard/', views.dashboard, name='dashboard'),
     path('journal/', views.journal, name='journal'),
