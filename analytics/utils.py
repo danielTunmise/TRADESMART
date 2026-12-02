@@ -14,7 +14,8 @@ def extract_clean_symbol(symbol_obj):
     """
     if isinstance(symbol_obj, dict):
         # SnapTrade often returns: {'id': '...', 'symbol': 'AAPL', ...}
-        return symbol_obj.get('symbol', 'UNKNOWN')
+        symbol = symbol_obj.get('symbol', 'UNKNOWN')
+        return symbol if isinstance(symbol, str) else 'UNKNOWN'
     elif isinstance(symbol_obj, str):
         return symbol_obj
     return "UNKNOWN"
@@ -24,6 +25,10 @@ def generate_trade_id(trade_data):
     Creates a unique ID for a trade to prevent duplicates.
     Uses the Broker's Order ID if available, otherwise hashes the trade details.
     """
+    # Handle None or non-dict scalar input gracefully
+    if trade_data is None or not isinstance(trade_data, dict):
+        return hashlib.md5(b"UNKNOWN-UNKNOWN-UNKNOWN-UNKNOWN").hexdigest()
+    
     # 1. Prefer the official ID from the broker/API
     if 'id' in trade_data and trade_data['id']:
         return str(trade_data['id'])
@@ -33,8 +38,12 @@ def generate_trade_id(trade_data):
     # Safe getters to avoid crashes if keys are missing
     symbol = extract_clean_symbol(trade_data.get('symbol') or trade_data.get('universal_symbol'))
     time_exec = trade_data.get('time_executed') or trade_data.get('open_time')
-    price = trade_data.get('execution_price') or trade_data.get('price') or trade_data.get('open_price')
-    units = trade_data.get('filled_quantity') or trade_data.get('volume')
+    price = trade_data.get('execution_price')
+    if price is None:
+        price = trade_data.get('price') or trade_data.get('open_price')
+    # Preserve a filled_quantity of 0 as a real value distinct from None/missing,
+    # so quantity 0 and quantity None never collide in the hash.
+    units = trade_data['filled_quantity'] if 'filled_quantity' in trade_data else trade_data.get('volume')
     
     raw_str = f"{symbol}-{time_exec}-{price}-{units}"
     return hashlib.md5(raw_str.encode()).hexdigest()
@@ -182,3 +191,4 @@ def sync_account_trades(account_id):
 
     print(f"✅ Sync Complete. Imported {new_count} new trades.")
     return True
+
